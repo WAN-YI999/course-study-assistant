@@ -1,0 +1,17 @@
+const q=require('../queue'),eq=require('node:assert/strict').deepEqual;
+const a={id:'a',status:'done'},b={id:'b',status:'pending'},c={id:'c',status:'unknown'},d={id:'d',status:'closed'};
+const s={pages:[[a,b],[b,c,d]],total:4};
+eq(q(s),['inspect',2,0,'b','c']);
+eq(q({...s,blocked:['b']}),['inspect',1,1,'c']);
+eq(q({...s,blocked:['b','c']}),['blocked',0,2]);
+eq(q({...s,total:5}),['review','count',4,5]);
+eq(q({...s,warning:true}),['stop','warning']);
+eq(q({pages:[[a,d]],total:2}),['end',0,0]);
+eq(q({pages:[[a,{...b,id:'a'}]],total:1}),['review','conflict']);
+eq(q({pages:[[{}]],total:1}),['review','card']);
+eq(q({pages:[[b,c,{...b,id:'e'}]],total:3}),['inspect',3,0,'b','c']);
+eq(q({pages:[[b,{...c,due:100}]],total:2}),['inspect',2,0,'c','b']);
+eq(q({pages:[[{...b,due:200},{...c,due:100}]],total:2}),['inspect',2,0,'c','b']);
+eq(q({pages:[[{...b,due:100},{...c,due:100}]],total:2}),['inspect',2,0,'b','c']);
+eq(q({pages:[[{...b,due:'?'}]],total:1}),['review','deadline']);
+console.log('13 queue checks passed');

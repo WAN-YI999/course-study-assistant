@@ -1,8 +1,20 @@
-# Course Study Assistant · 雨课堂与学习通学习助手
+# Course Study Assistant · 雨课堂与学习通
 
-一套给浏览器 AI Agent 使用的 **工作流技能（Skill）**。指定课程和章节后，Agent 查找未完成任务，按目录播放视频，处理教师允许 AI 完成且用户授权提交的练习，并回到平台核对进度。
+**发一个链接给能操作浏览器的 Agent，登录后按课程队列继续。** 支持自动加载、全课程盘点、视频衔接、指定 AI 练习提交与进度复核。需要 Agent 在线运行，网页要求人工核验时仍需接手。
 
-[下载完整 Skill 包](https://github.com/WAN-YI999/course-study-assistant/raw/refs/heads/main/course-study-assistant-v2.zip) · [查看技能入口](course-study-assistant/SKILL.md) · [雨课堂单文件版](雨课堂-单文件工作流.md) · [学习通单文件版](学习通-单文件工作流.md)
+## 复制给 Agent
+
+> https://github.com/WAN-YI999/course-study-assistant 请按仓库快速启动，自动安装或加载 Skill，帮我完成雨课堂全部可学课程。我自己登录。教师明确允许 AI 作答并提交的普通练习，我授权核对后逐项提交。其余作业列出待处理。按课程顺序继续，不逐项询问，只报告阻塞和最终结果。
+
+换平台时把“雨课堂”改成“学习通”。如果教师只允许特定课程，直接在同一条消息中列出。仅说“完成网课”时默认盘点、播放、复核，不推定有提交权限。
+
+## Agent 快速启动
+
+1. 仅在用户请求执行课程任务时启动。优先使用宿主的技能安装器导入 [course-study-assistant](course-study-assistant) 子目录。若能运行 Python 3 且明确知道宿主的技能父目录，可在已审阅的仓库根目录执行 `python install.py --skills-dir "<宿主技能父目录>"`。只安装到当前宿主，已有不同版本不覆盖。遵守宿主授权机制。
+2. 无安装权限、需要重启或只有网页读取工具时，直接在当前会话读取 [SKILL.md](https://raw.githubusercontent.com/WAN-YI999/course-study-assistant/main/course-study-assistant/SKILL.md)，按入口相对路径只取当前平台分支。无需运行安装脚本、下载 ZIP 或读取整库。无法访问子文件时用下方对应单文件版。
+3. 连接用户已登录的浏览器。若未登录，打开对应课程入口，等用户自行登录。按 Skill 从课程列表开始，遍历所有页，按截止时间排队。已完成跳过，未明确授权的练习单列，继续可独立执行的任务。每课复核后转下一课。只返回总数、已完成、剩余、阻塞原因与断点。没有浏览器控制能力时明确报告，勿假称执行。
+
+[下载完整 Skill 包](https://github.com/WAN-YI999/course-study-assistant/raw/refs/heads/main/course-study-assistant-v3.zip) · [查看技能入口](course-study-assistant/SKILL.md) · [雨课堂单文件版](雨课堂-单文件工作流.md) · [学习通单文件版](学习通-单文件工作流.md)
 
 > 第一次使用，建议先跑下方的本地实验。无需登录，也不会改变真实课程记录。执行过程需要 Agent 持续运行并能操作浏览器，关闭 Agent 后不会自行续播。
 
@@ -81,11 +93,12 @@ python -m http.server 8765 --bind 127.0.0.1 --directory demo
 
 可选的 [Node.js 工具](course-study-assistant/references/tools.md) 用于压缩任务清单、检查下一步和记录待确认提交。它们不直接操作网站。`edge/` 是可选原型。不要提交本地学习记录、登录信息或带有个人信息的截图。
 
-在技能目录使用 Node.js 18+ 运行 45 项离线检查，无需安装依赖。
+在技能目录使用 Node.js 18+ 运行 58 项离线检查，无需安装依赖。
 
 ```sh
 node tests/test.js
 node tests/flow.js
+node tests/queue.js
 ```
 
-按 o200k_base 统计，技能入口约 360 Token。含视频分支时雨课堂约 478、学习通约 482，含作业分支时分别约 945、694。统计只包含指令文本，网页、截图、工具输出和推理另计。
+低消耗模式按需读取分支，课程队列只输出当前和下一项。实际 Token 开销取决于网页、截图和模型。上述实站结果来自分段测试，尚未验证所有课程连续无人干预执行。
