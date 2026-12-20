@@ -20,15 +20,17 @@ function decide(s) {
  }
  if(task?.status==='pending'){
   if(task.type==='video')return ['open-video',task.id];
-  if(task.type!=='practice'||task.timed||task.draft||!s.allowed?.includes(task.id))return ['review','scope'];
+  if(!['practice','exam'].includes(task.type)||task.draft||task.forbidden||!Array.isArray(s.allowed)||!s.allowed.includes(task.id))return ['review','scope'];
+  const restricted=task.type==='exam'||task.timed;
+  if(restricted&&(!Array.isArray(s.examAllowed)||!s.examAllowed.includes(task.id)||s.supervised!==true||task.rulesChecked!==true||task.ready!==true))return ['review','scope'];
   if(s.sent?.includes(task.id))return [s.rechecked?'stop':'refresh','receipt'];
-  if(!q)return ['read-practice',task.id];
+  if(!q)return [task.type==='exam'?'read-exam':'read-practice',task.id];
   if(q.id!==task.id||!q.verified||!(Number.isInteger(q.count)&&q.count>0)||q.count!==q.answered)return ['review','answers'];
   return ['submit-once',task.id];
  }
  const next=rows.find(x=>x.status==='pending');
  if(!next)return ['end',rows.length];
- if(!['video','practice'].includes(next.type))return ['review','type'];
+ if(!['video','practice','exam'].includes(next.type))return ['review','type'];
  return ['inspect',next.id];
 }
 module.exports=decide;

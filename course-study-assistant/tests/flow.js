@@ -50,3 +50,18 @@ assert.equal(check({}),'end');
 for(const f of fs.readdirSync(dir))fs.unlinkSync(path.join(dir,f));
 fs.rmdirSync(dir);
 console.log('7 resume checks passed');
+
+{
+ const x={id:'paper',type:'exam',status:'pending',timed:true,rulesChecked:true,ready:true};
+ const z={rows:[x],total:1,current:x.id,allowed:[x.id],examAllowed:[x.id],supervised:true};
+ const check=(over,want)=>assert.deepEqual(decide({...z,...over}),want);
+ check({},['read-exam','paper']);
+ check({examAllowed:[]},['review','scope']);
+ check({supervised:false},['review','scope']);
+ check({rows:[{...x,forbidden:true}]},['review','scope']);
+ check({rows:[{...x,ready:false}]},['review','scope']);
+ check({quiz:{...quiz,id:x.id}},['submit-once','paper']);
+ check({sent:[x.id]},['refresh','receipt']);
+ check({warning:true},['stop','warning']);
+ console.log('8 exam policy checks passed');
+}

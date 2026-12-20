@@ -7,7 +7,7 @@ function guard(dir,scope,state,commit=false){
  const name=crypto.createHash('sha256').update(JSON.stringify([scope,state.current])).digest('hex');
  const lock=path.join(dir,name+'.pending');
  const task=state.rows?.find(r=>r.id===state.current);
- if(task?.type!=='practice')return ['review','type'];
+ if(!['practice','exam'].includes(task?.type))return ['review','type'];
  if(fs.existsSync(lock)&&task.status==='pending')return [state.rechecked?'stop':'refresh','receipt'];
  const action=decide(state);
  if(action[0]!=='submit-once')return action;
