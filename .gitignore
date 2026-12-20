@@ -1,0 +1,4 @@
+.study-state/
+.env
+node_modules/
+*.log

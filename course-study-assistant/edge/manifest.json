@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "顺序学习助手 · 长江雨课堂与学习通",
+  "version": "0.1.0",
+  "description": "单页顺序切课、实测速率与本地进度提示。默认关闭。",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://changjiang.yuketang.cn/*"
+      ],
+      "js": [
+        "logic.js",
+        "panel.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.chaoxing.com/*"
+      ],
+      "all_frames": true,
+      "js": [
+        "points.js"
+      ]
+    }
+  ]
+}

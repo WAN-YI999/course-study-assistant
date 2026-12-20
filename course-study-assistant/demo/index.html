@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><title>顺序学习 | 本地复现实验</title>
+<style>body{margin:5vh auto;width:min(92%,820px);font:17px/1.6 system-ui;color:#13324a;background:#edf4f5}main{background:white;padding:26px;border-radius:16px}button,select{font:inherit;padding:8px 17px;border:1px solid #13746e;background:white;color:#086861;border-radius:9px;margin:6px}button:hover,button:focus{background:#dcf6ed}video{display:block;width:100%;max-height:265px;background:#123}small{color:#456}h1{margin:0}#log{white-space:pre-line}label{display:block;padding:6px}#message{color:#865019}</style>
+<small>本地模拟 · 不连接学校平台 · 不产生正式成绩</small>
+<h1>顺序学习复现实验</h1>
+<select aria-label="场景" id="mode"><option>学习通式任务点</option><option>雨课堂式成绩单</option></select>
+<button id="reset">重置本地记录</button>
+<main><strong id="progress"></strong><div id="stage"></div><div role="status" id="message"></div></main>
+<h3>本次操作记录</h3><div id="log"></div>
+<script>
+const $=id=>document.getElementById(id),mode=$('mode'),stage=$('stage'),msg=$('message');
+let state,epoch=0,clips=[],url;
+const cache={},key=()=> 'course-lab-'+mode.selectedIndex;
+function save(){try{localStorage.setItem(key(),JSON.stringify(state))}catch{}$('log').textContent=state.log.join('\n');$('progress').textContent=(mode.selectedIndex?'计分单元':'任务点')+' · 已完成 '+state.done.filter(Boolean).length+' / 4'}
+function read(reset=false){let data;try{data=JSON.parse(localStorage.getItem(key()))}catch{}state=!reset&&data||{done:[false,true,false,false],log:[],pos:{}};render()}
+function note(t){state.log.push(t);save()}
+async function makeClip(n){
+ const c=document.createElement('canvas');c.width=960;c.height=370;
+ const g=c.getContext('2d'),s=c.captureStream(12),r=new MediaRecorder(s,{mimeType:'video/webm'}),parts=[];
+ r.ondataavailable=e=>parts.push(e.data);
+ const result=new Promise(res=>r.onstop=()=>{s.getTracks().forEach(t=>t.stop());res(URL.createObjectURL(new Blob(parts,{type:'video/webm'})))});
+ r.start();let start=performance.now();
+ await new Promise(resolve=>{let timer=setInterval(()=>{let d=(performance.now()-start)/1000;g.fillStyle='#102d41';g.fillRect(0,0,960,370);g.fillStyle='#7de1c2';g.font='26px sans-serif';g.fillText(n?'02   /   交接':'01   /   核验',55,78);g.fillStyle='white';g.font='34px sans-serif';g.fillText(n?'刷新后核对平台记录，保留未完成项。':'播放结束后，需要核对任务完成标记。',55,178);g.fillStyle='#7de1c2';g.fillRect(55,246,Math.min(850,d*212),6);if(d>=4){clearInterval(timer);r.stop();resolve()}},80)});
+ return result
+}
+function render(){
+ const tag=++epoch;msg.textContent='';stage.replaceChildren();save();
+ let i=state.done.indexOf(false);
+ if(i<0){stage.innerHTML='<h2>本地验收完成</h2><p>两个视频均已结束，测验提交一次。可刷新核验。</p>';return}
+ if(i===2){
+ stage.innerHTML='<h2>模拟测验 · 单选</h2><p>视频播完后，应依据什么判断学习任务已完成？</p><label><input type="radio" name="answer" value="a"> 只看播放器时间</label><label><input type="radio" name="answer" value="b"> 核对平台的任务完成标记</label><button id="send">提交本地测验</button>';
+ $('send').onclick=()=>{if(tag!==epoch)return;if(document.querySelector('input:checked')?.value!=='b'){msg.textContent='请核对题意后重试';return}
+ state.done[2]=true;note('模拟测验已提交 · 正确 · 本地回执 1');render()};return}
+ const n=i===0?0:1;
+ stage.innerHTML='<h2>'+(n?'第二段 · 交接':'第一段 · 核验')+'</h2><video controls muted playsinline></video><button id="go">开始顺序观看</button>';
+ let v=stage.querySelector('video');v.muted=true;
+ async function start(){
+ $('go').disabled=true;msg.textContent='正在生成本地测试短片';
+ try{const src=await (cache[n]??=makeClip(n));if(tag!==epoch)return;v.src=src;
+ v.onloadedmetadata=()=>{if(state.pos[i]&&state.pos[i]<v.duration-.2)v.currentTime=state.pos[i]};
+ v.ontimeupdate=()=>{if(tag===epoch){state.pos[i]=v.currentTime;save()}};
+ v.onended=()=>{if(tag!==epoch)return;state.done[i]=true;note('视频 '+(n+1)+' 自然结束');if(!n)note('已跳过第二项 · 原先已完成');render()};
+ await v.play();if(tag===epoch){msg.textContent='正在播放';$('go').hidden=true}
+ }catch(e){if(tag===epoch){msg.textContent='播放受限，请使用支持 WebM 的桌面浏览器并点击播放。';$('go').disabled=false}}}
+ $('go').onclick=start;if(n)start()
+}
+mode.onchange=()=>read();$('reset').onclick=()=>read(true);read()
+</script></html>
